@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>cardnews-studio v7 — 기획 → 카드 렌더 → 인스타·스레드 게시</title>
+<meta name="description" content="카드뉴스 기획(Plan Mode)부터 1080×1080 PNG 렌더링, 인스타그램·스레드 게시까지 한 화면에서 처리하는 Node/Express 스튜디오.">
+<meta name="author" content="송창기">
+<meta property="og:type" content="website">
+<meta property="og:title" content="cardnews-studio v7 — 기획 → 카드 렌더 → 인스타·스레드 게시">
+<meta property="og:description" content="카드뉴스 기획(Plan Mode)부터 1080×1080 PNG 렌더링, 인스타그램·스레드 게시까지 한 화면에서 처리하는 Node/Express 스튜디오.">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#08090c">
+<link rel="icon" href="data:image/svg+xml,data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%23ff6b9d%27/%3E%3Ctext x=%2732%27 y=%2743%27 font-family=%27monospace%27 font-size=%2730%27 font-weight=%27bold%27 text-anchor=%27middle%27 fill=%27%230a0b0f%27%3EC%3C/text%3E%3C/svg%3E">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#08090c; --bg2:#0d0f14; --fg:#eef1f6; --muted:#9aa3b2; --line:rgba(255,255,255,.09);
+  --card:rgba(255,255,255,.035); --card2:rgba(255,255,255,.06);
+  --accent:#8b7bff; --accent2:#55d6c2;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,"JetBrains Mono","Cascadia Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;
+  --r:20px;
+}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);line-height:1.65;
+  -webkit-font-smoothing:antialiased;word-break:keep-all;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+    radial-gradient(60vw 55vh at 12% -8%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 62%),
+    radial-gradient(50vw 50vh at 88% 4%, color-mix(in srgb, var(--accent2) 16%, transparent), transparent 60%),
+    radial-gradient(70vw 60vh at 50% 108%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 65%),
+    linear-gradient(180deg,#08090c 0%,#0a0c11 60%,#08090c 100%)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+  background-size:64px 64px;mask-image:radial-gradient(circle at 50% 0%,#000 30%,transparent 78%)}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+/* ---------- top bar ---------- */
+.top{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px) saturate(140%);
+  background:rgba(8,9,12,.62);border-bottom:1px solid var(--line)}
+.top .in{display:flex;align-items:center;justify-content:space-between;height:62px;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em;font-size:14.5px}
+.brand .mk{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-family:var(--mono);
+  font-size:12px;font-weight:700;color:#0b0c10;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.brand small{color:var(--muted);font-weight:500;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.nav{display:flex;align-items:center;gap:4px;font-size:13.5px}
+.nav a{padding:8px 12px;border-radius:10px;color:var(--muted);transition:.18s}
+.nav a:hover{color:var(--fg);background:var(--card2)}
+.nav a.gh{color:var(--fg);border:1px solid var(--line);background:var(--card);font-weight:600}
+.nav a.gh:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+@media(max-width:760px){.nav a:not(.gh){display:none}}
+/* ---------- hero ---------- */
+.hero{padding:92px 0 40px;position:relative}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:11.5px;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+  border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px}
+.eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--accent2);box-shadow:0 0 12px var(--accent2)}
+h1{font-size:clamp(38px,6.4vw,74px);line-height:1.03;letter-spacing:-.045em;margin:26px 0 0;font-weight:800}
+h1 .grad{background:linear-gradient(100deg,var(--accent) 5%,var(--accent2) 92%);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+h1 em{font-style:normal;color:var(--muted);font-weight:700}
+.lede{font-size:clamp(15.5px,1.65vw,19px);color:#c3cad6;max-width:62ch;margin:22px 0 0;line-height:1.72}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin:34px 0 0}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:13px 22px;border-radius:12px;font-weight:650;font-size:14.5px;
+  border:1px solid var(--line);background:var(--card);transition:.2s;letter-spacing:-.01em}
+.btn:hover{transform:translateY(-1px);background:var(--card2);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.btn.primary{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent2) 65%,var(--accent)));
+  color:#0a0b0f;border:none;box-shadow:0 12px 34px -14px var(--accent)}
+.btn .ar{font-family:var(--mono);font-size:12px;opacity:.75}
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;margin:58px 0 0;
+  border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--line)}
+.stat{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));padding:22px 22px 20px}
+.stat b{display:block;font-family:var(--mono);font-size:clamp(22px,2.4vw,30px);letter-spacing:-.03em;
+  font-weight:700;background:linear-gradient(160deg,#fff,#b9c3d4);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{display:block;margin-top:6px;font-size:12.5px;color:var(--muted);letter-spacing:.02em}
+/* ---------- sections ---------- */
+section{padding:82px 0 0}
+.shead{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:34px}
+.snum{font-family:var(--mono);font-size:12px;color:var(--accent2);letter-spacing:.18em}
+h2{font-size:clamp(24px,2.9vw,34px);letter-spacing:-.035em;margin:0;font-weight:750;line-height:1.2}
+.shead p{margin:0;color:var(--muted);font-size:14.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(268px,1fr));gap:16px}
+.card{border:1px solid var(--line);border-radius:var(--r);padding:26px 24px;background:var(--card);
+  transition:.22s;position:relative;overflow:hidden}
+.card::after{content:"";position:absolute;inset:0;border-radius:var(--r);pointer-events:none;
+  background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 55%);opacity:0;transition:.25s}
+.card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 38%,var(--line));background:var(--card2)}
+.card:hover::after{opacity:1}
+.card .ic{font-size:19px;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);margin-bottom:16px}
+.card h3{margin:0 0 8px;font-size:16.5px;letter-spacing:-.02em;font-weight:700}
+.card p{margin:0;color:var(--muted);font-size:14px;line-height:1.68}
+.card .tag{display:inline-block;margin-top:14px;font-family:var(--mono);font-size:11px;color:var(--accent2);
+  border:1px solid color-mix(in srgb,var(--accent2) 30%,transparent);border-radius:7px;padding:3px 8px}
+/* ---------- split / code ---------- */
+.split{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:start}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+.panel{border:1px solid var(--line);border-radius:var(--r);background:rgba(255,255,255,.028);overflow:hidden}
+.panel .ph{display:flex;align-items:center;gap:8px;padding:13px 18px;border-bottom:1px solid var(--line);
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.panel .ph b{color:var(--fg);font-weight:600;letter-spacing:.04em}
+.dots{display:flex;gap:5px;margin-right:6px}
+.dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.14)}
+pre{margin:0;padding:20px 18px;overflow-x:auto;font-family:var(--mono);font-size:12.6px;line-height:1.75;color:#cfd7e3}
+pre .c{color:#6f7a8c}
+pre .k{color:var(--accent)}
+pre .s{color:var(--accent2)}
+table{width:100%;border-collapse:collapse;font-size:13.6px}
+th,td{text-align:left;padding:12px 18px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+tbody tr:last-child td{border-bottom:none}
+td:first-child{font-family:var(--mono);font-size:12.5px;color:var(--accent2);white-space:nowrap}
+td b{font-weight:650}
+tbody tr:hover{background:rgba(255,255,255,.028)}
+/* ---------- gallery ---------- */
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:14px}
+.gal a{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#0b0d12;transition:.2s;display:block}
+.gal a:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.gal img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover}
+/* ---------- note ---------- */
+.note{margin:76px 0 0;border:1px solid var(--line);border-radius:var(--r);padding:26px 28px;
+  background:linear-gradient(135deg,rgba(255,255,255,.04),rgba(255,255,255,.015));display:grid;
+  grid-template-columns:auto 1fr;gap:20px;align-items:start}
+.note .shield{font-size:20px;width:42px;height:42px;border-radius:11px;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--accent2) 14%,transparent);border:1px solid color-mix(in srgb,var(--accent2) 28%,transparent)}
+.note h3{margin:0 0 6px;font-size:15.5px;letter-spacing:-.02em}
+.note p{margin:0;color:var(--muted);font-size:13.8px;line-height:1.7}
+.note code{font-family:var(--mono);font-size:12.6px;color:var(--accent2)}
+/* ---------- footer ---------- */
+footer{margin:96px 0 0;border-top:1px solid var(--line);padding:38px 0 52px}
+.fin{display:flex;justify-content:space-between;gap:22px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
+.fin a:hover{color:var(--fg)}
+.fin .nx{display:flex;gap:18px;font-family:var(--mono);font-size:12px}
+.fin .nx a{color:var(--muted)}
+.reveal{opacity:0;transform:translateY(14px);animation:up .7s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes up{to{opacity:1;transform:none}}
+.d1{animation-delay:.06s}.d2{animation-delay:.13s}.d3{animation-delay:.2s}.d4{animation-delay:.28s}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+
+:root{--accent:#ff6b9d;--accent2:#ffcf6b}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap in">
+  <a class="brand" href="https://changgi.archives.ai.kr"><span class="mk">C</span>송창기 <small>Archive</small></a>
+  <nav class="nav">
+    <a href="#features">기능</a><a href="#stack">구조</a><a href="#start">실행</a>
+    <a class="gh" href="https://github.com/changgi/cardnews-studio">GitHub ↗</a>
+  </nav>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <span class="eyebrow reveal"><i></i>Claude 웹세션 아카이브 · 콘텐츠 생산 · 2026-12-06</span>
+    <h1 class="reveal d1">기획부터 게시까지,<br><span class="grad">카드뉴스 한 세트</span>.</h1>
+    <p class="lede reveal d2">주제·톤·오디언스를 넣으면 Plan Mode가 카드별 헤드라인·본문·비주얼 지시를 먼저 제안하고, 승인하면 카드 HTML을 거쳐 1080×1080 PNG로 렌더합니다. 브랜드 프로필과 이력이 쌓여, 다음 세트는 더 빨라집니다.</p>
+    <div class="actions reveal d3"><a class="btn primary" href="./studio.html">UI 미리보기<span class="ar">↗</span></a><a class="btn " href="https://github.com/changgi/cardnews-studio">GitHub 저장소<span class="ar">↗</span></a></div>
+    <div class="stats reveal d4"><div class="stat"><b>7.0</b><span>버전</span></div><div class="stat"><b>1080²</b><span>렌더 크기</span></div><div class="stat"><b>5</b><span>탭</span></div><div class="stat"><b>3</b><span>AI 에이전트</span></div></div>
+  </section>
+
+  <section id="features">
+    <div class="shead"><span class="snum">01 / FEATURES</span><h2>한 화면에서 끝나는 카드뉴스</h2><p>기획·생성·수정·내보내기가 한 파일 UI에</p></div>
+    <div class="grid">      <article class="card"><div class="ic">🗒️</div><h3>Plan Mode</h3><p>주제·톤·오디언스·카드 수를 입력하면 기획안을 먼저 제안, 승인 후 생성.</p><span class="tag">/api/plan</span></article>
+      <article class="card"><div class="ic">🎨</div><h3>템플릿 엔진</h3><p>94KB 카드 템플릿 + 톤·오디언스·컬러·카드 타입·디자인 스타일 사전.</p><span class="tag">lib/cardTemplate.js</span></article>
+      <article class="card"><div class="ic">🖨️</div><h3>PNG 렌더</h3><p>Puppeteer로 1080×1080 렌더, 실패 시 HTML 폴백, 카드 단건 재생성.</p><span class="tag">renderer.js</span></article>
+      <article class="card"><div class="ic">🤖</div><h3>에이전트 3종</h3><p>기획·카피 / 미드저니 프롬프트 / 인스타·스레드 게시.</p><span class="tag">agents/</span></article>
+      <article class="card"><div class="ic">🏷️</div><h3>브랜드 프로필</h3><p>브랜드별 톤·색·금지어를 저장해 재사용. 이력 검색으로 지난 세트 재열람.</p><span class="tag">/api/brands</span></article>
+      <article class="card"><div class="ic">📤</div><h3>내보내기</h3><p>카드 PNG + 캡션을 ZIP으로, Figma 배치용 HTML·좌표도 함께 산출.</p><span class="tag">/api/download</span></article></div>
+  </section>
+
+  <section id="stack">
+    <div class="shead"><span class="snum">02 / STRUCTURE</span><h2>구조와 규모</h2></div>
+    <div class="split">
+      <div class="panel">
+        <div class="ph"><span class="dots"><i></i><i></i><i></i></span><b>cardnews-studio/</b></div>
+        <pre>cardnews-studio/
+├── server.js          # Express · 포트 3009 · API 20여 개
+├── public/index.html  # 단일 페이지 UI (탭 5개)
+├── lib/
+│   ├── cardTemplate.js  # 카드 HTML 템플릿 (94KB)
+│   ├── renderer.js      # Puppeteer PNG + 폴백
+│   ├── agents.js        # Claude 호출·스트리밍·재시도
+│   ├── historyStore.js  # 이력 저장·검색
+│   └── figmaSync.js     # Figma 배치 산출
+├── agents/             # midjourney · posting
+├── brand-profiles/     # 브랜드별 JSON
+└── examples/           # 입력 예시 3종</pre>
+      </div>
+      <div class="panel">
+        <div class="ph"><span class="dots"><i></i><i></i><i></i></span><b>구성</b></div>
+        <table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>스택</td><td>Node 18+ · Express 4 · Puppeteer 22</td></tr><tr><td>포트</td><td>3009</td></tr><tr><td>API</td><td>생성·Plan·이력·브랜드·업로드·다운로드 20여 개</td></tr><tr><td>입력</td><td>PDF·DOCX·TXT 업로드 또는 주제 문장</td></tr><tr><td>출력</td><td>1080×1080 PNG + 캡션 ZIP</td></tr><tr><td>전략 문서</td><td>brand-strategy · editorial-strategy · TYPOGRAPHY_SPEC</td></tr></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="shead"><span class="snum">03 / GET STARTED</span><h2>스튜디오 실행</h2><p>Claude API 키는 .env에만</p></div>
+    <div class="split">
+      <div class="panel">
+        <div class="ph"><span class="dots"><i></i><i></i><i></i></span><b>terminal</b></div>
+        <pre><span class="k">$</span> npm install        # puppeteer가 Chromium 내려받음 (최초 1회)
+<span class="k">$</span> cp .env.example .env
+<span class="c"># .env → ANTHROPIC_API_KEY=...</span>
+<span class="k">$</span> npm start          # http://localhost:3009
+
+<span class="c"># 산출물</span>
+<span class="c">#   PNG 1080x1080 · ZIP(카드+캡션)</span></pre>
+      </div>
+      <div class="panel">
+        <div class="ph"><span class="dots"><i></i><i></i><i></i></span><b>탭 구성</b></div>
+        <table><thead><tr><th>탭</th><th>하는 일</th></tr></thead><tbody><tr><td>생성</td><td>카드뉴스 생성·카드별 재생성</td></tr><tr><td>Plan</td><td>기획안 먼저 받고 승인</td></tr><tr><td>이력</td><td>주제·입력모드·기간으로 검색</td></tr><tr><td>브랜드</td><td>톤·색·금지어 프로필 CRUD</td></tr><tr><td>옵션</td><td>톤·스타일·렌더 설정</td></tr></tbody></table>
+      </div>
+    </div>
+  </section>
+
+
+
+  <div class="note">
+    <div class="shield">🔒</div>
+    <div>
+      <h3>공개 전 점검</h3>
+      <p>공개 전 스캔에서 실제 키는 없었습니다. <code>.env.example</code>에는 자리표시자만 있고, Anthropic 키는 서버 프로세스에서만 읽습니다. 이 페이지의 UI 미리보기는 서버 없이 화면만 보여 줍니다. <b>public</b> 저장소입니다.</p>
+    </div>
+  </div>
+</main>
+<footer><div class="wrap fin">
+  <div>© 2026 송창기 · 국가기록원 공업연구사 · 기록관리 × AI</div>
+  <div class="nx">
+    <a href="https://changgi.archives.ai.kr">포트폴리오</a>
+    <a href="https://github.com/changgi/cardnews-studio">저장소</a>
+    <a href="https://github.com/changgi/cardnews-studio/blob/main/README.md">README</a>
+    <a href="https://github.com/changgi">GitHub</a>
+  </div>
+</div></footer>
+</body>
+</html>

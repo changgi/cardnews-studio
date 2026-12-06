@@ -1,5 +1,7 @@
 # cardnews-studio · 카드뉴스 v7
 
+> 🔗 **쇼케이스 사이트**: https://cardnews-studio.archives.ai.kr/ · 저장소는 **public** 입니다.
+
 기획 → 카드 디자인 → PNG 렌더링 → 인스타그램/스레드 게시까지 한 화면에서 처리하는
 **카드뉴스 통합 자동화 스튜디오**입니다. Node/Express 서버(기본 포트 `3009`)와
 단일 HTML UI, Claude API 기반 에이전트 5종으로 구성됩니다.
