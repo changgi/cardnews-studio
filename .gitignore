@@ -1,0 +1,13 @@
+node_modules/
+outputs/
+uploads/
+brand-profiles/*.local.json
+.env
+.env.*
+!.env.example
+private/
+*.pem
+*.key
+secrets.*
+.DS_Store
+Thumbs.db
