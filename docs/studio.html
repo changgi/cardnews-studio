@@ -897,6 +897,38 @@ AI가 원문의 수치·사실·핵심을 그대로 반영하여 카드뉴스로
 </div>
 
 <script>
+/* ── 정적 미리보기(GitHub Pages) 대응 ────────────────────────────────
+   studio.html은 Node/Express 서버(기본 포트 3009)의 /api/* 를 씁니다.
+   정적 호스팅에는 서버가 없으므로 읽기 전용 조회(health·history·brands)만
+   빈 값으로 응답해 콘솔 404를 없애고, 상태 칩에 'STATIC PREVIEW'를 표시합니다.
+   카드 생성(POST /api/generate)·업로드는 서버가 있어야 하므로 그대로 둡니다. */
+(function(){
+  var staticHost = /(^|\.)github\.io$/.test(location.hostname) || /\.archives\.ai\.kr$/.test(location.hostname);
+  if(!staticHost) return;
+  window.__STATIC_PREVIEW__ = true;
+  var of = window.fetch.bind(window);
+  window.fetch = function(input, init){
+    var url    = typeof input === 'string' ? input : (input && input.url) || '';
+    var method = (init && init.method) || 'GET';
+    if(method === 'GET' && /^\/api\/(health|history|brands)(\/|\?|$)/.test(url)){
+      var body = /^\/api\/health/.test(url) ? '{"hasApiKey":false,"staticPreview":true}' : '[]';
+      return Promise.resolve(new Response(body, {status:200, headers:{'Content-Type':'application/json'}}));
+    }
+    return of(input, init);
+  };
+  document.addEventListener('DOMContentLoaded', function(){
+    setTimeout(function(){
+      var t = document.getElementById('apiTxt');
+      if(t){
+        t.textContent = 'STATIC PREVIEW';
+        t.title = '정적 미리보기입니다. 카드 생성·업로드는 저장소를 클론한 뒤 npm start 로 실행하세요.';
+      }
+    }, 300);
+  });
+})();
+</script>
+
+<script>
 // ══════════════════════════════════════════════════════════════════════
 // 상태
 // ══════════════════════════════════════════════════════════════════════
