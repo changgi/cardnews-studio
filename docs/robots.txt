@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://cardnews-studio.archives.ai.kr/sitemap.xml
