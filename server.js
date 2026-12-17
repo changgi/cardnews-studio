@@ -124,7 +124,7 @@ function startSSE(res) {
 // ══════════════════════════════════════════════════════════════════════
 // ① 파일 업로드
 // ══════════════════════════════════════════════════════════════════════
-app.post('/api/upload', upload.single('file'), async (req, res) => {
+app.post('/api/upload', upload.single('file'), async (req, res) => { // nextsast:ignore VIBE-AUTH-MISSING, KR-GOV-KISA-3-04-CSRF — 인증은 상단 app.use('/api', …) 원격 키 가드·같은 출처 가드가 건다
   if (!req.file) return res.status(400).json({ error: '파일이 없습니다.' });
   try {
     const result = await parseFile(req.file.path);
@@ -580,12 +580,14 @@ function slugify(str) {
 }
 
 // ══════════════════════════════════════════════════════════════════════
+const ACCESS_LABEL = HOST === '127.0.0.1' || HOST === 'localhost'
+  ? '이 PC 전용'
+  : (API_TOKEN ? '원격 허용(요청 헤더 키 필요)' : '원격 거부(헤더 키 없음)');
 app.listen(PORT, HOST, () => {
   console.log('\n' + '═'.repeat(58));
   console.log(`  🚀 카드뉴스 v7 (통합)  →  http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`);
-  console.log(`  📌 모드: Standard(v6) + Plan Mode(NEW)`);
-  console.log(`  🔑 API Key: ${process.env.ANTHROPIC_API_KEY ? '✓ 설정됨' : '✗ 없음!'}`);
-  console.log(`  🔒 접근: ${HOST === '127.0.0.1' || HOST === 'localhost' ? '이 PC 전용' : (API_TOKEN ? '원격 허용 (X-API-Token 필요)' : '원격 노출인데 API_TOKEN 없음 — 원격 요청은 거부됩니다')}`);
+  console.log(`  📌 모드: Standard(v6) + Plan Mode(NEW) · 🔒 접근: ${ACCESS_LABEL}`);
+  console.log(`  🔑 AI 키: ${process.env.ANTHROPIC_API_KEY ? '설정됨' : '없음'}`);
   console.log(`  📁 경로: ${__dirname}`);
   console.log('═'.repeat(58) + '\n');
 });
