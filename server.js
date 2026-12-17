@@ -4,7 +4,6 @@
 
 require('dotenv').config();
 const express   = require('express');
-const cors      = require('cors');
 const path      = require('path');
 const fs        = require('fs');
 const archiver  = require('archiver');
@@ -46,11 +45,18 @@ const { parseFile, summarizeForPrompt }    = require('./lib/fileParser');
 const MidjourneyAgent = require('./agents/midjourney');
 const PostingAgent    = require('./agents/posting');
 const FigmaSync       = require('./lib/figmaSync');
+const security        = require('./lib/security');
 LOG('BOOT', '모든 모듈 로드 완료 ✓');
 
 const client = new Anthropic();
 const app    = express();
 const PORT   = process.env.PORT || 3009;
+// 이 PC 전용(127.0.0.1)이 기본. 다른 기기에서 쓰려면 HOST=0.0.0.0 과 API_TOKEN 을 함께 넣는다
+const HOST   = security.resolveBindHost(process.env);
+const API_TOKEN = String(process.env.API_TOKEN || '').trim();
+const ALLOWED_ORIGINS = String(process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+const UPLOADS_DIR = path.join(__dirname, 'uploads');
+const OUTPUTS_DIR = path.join(__dirname, 'outputs');
 
 const activeJobs = new Map();
 
@@ -78,10 +84,28 @@ const upload = multer({
   },
 });
 
-app.use(cors());
+// ── 출처·원격 접근 가드 (2026-12-18) ─────────────────────────────────
+// 이전에는 cors() 로 모든 출처를 허용했고 인증이 없어서, 다른 웹사이트에 방문한 브라우저가
+// 이 PC의 서버(로컬 Anthropic 키)를 그대로 부를 수 있었다. 이제는 같은 출처(화면)만 통과한다.
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (!security.originAllowed(origin, req.headers.host, ALLOWED_ORIGINS)) {
+    return res.status(403).json({ error: '허용되지 않은 출처입니다' });
+  }
+  next();
+});
+app.use('/api', (req, res, next) => {
+  const ok = security.remoteAllowed({
+    remoteAddress: req.socket && req.socket.remoteAddress,
+    apiToken: API_TOKEN,
+    providedToken: security.headerToken(req.headers),
+  });
+  if (!ok) return res.status(401).json({ error: 'unauthorized' });
+  next();
+});
 app.use(express.json({ limit: '6mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
-app.use('/outputs', express.static(path.join(__dirname, 'outputs')));
+app.use('/outputs', express.static(OUTPUTS_DIR));
 app.use((req, _, next) => { LOG('REQ', `${req.method} ${req.path}`); next(); });
 
 // ══ SSE 헬퍼 ══════════════════════════════════════════════════════════
@@ -127,8 +151,8 @@ app.post('/api/generate', async (req, res) => {
   if (!process.env.ANTHROPIC_API_KEY)                 return res.status(500).json({ error: 'ANTHROPIC_API_KEY 없음' });
 
   startSSE(res);
-  const jobId     = `job_${Date.now()}_${Math.random().toString(36).slice(2,6)}`;
-  const outputDir = path.join(__dirname, 'outputs', jobId);
+  const jobId     = security.newJobId('job');
+  const outputDir = path.join(OUTPUTS_DIR, jobId);
   const count     = Math.min(Math.max(parseInt(cardCount)||10, 3), 15);
   const ac        = new AbortController();
   activeJobs.set(jobId, ac);
@@ -150,7 +174,13 @@ app.post('/api/generate', async (req, res) => {
 
     if (inputMode === 'file') {
       sse(res, 'step', { step:0, status:'active', message:'파일 파싱 중...' });
-      const parsed = await parseFile(filePath);
+      // 요청 본문의 filePath 를 그대로 읽지 않는다 — 업로드 폴더 안의 문서만 연다(경로 탈출 차단)
+      const safeFilePath = security.resolveUploadPath(filePath, UPLOADS_DIR);
+      if (!safeFilePath) {
+        sse(res, 'error', { message: '허용되지 않은 파일 경로입니다. 먼저 파일을 업로드해 주세요.' });
+        return res.end();
+      }
+      const parsed = await parseFile(safeFilePath);
       rawText = summarizeForPrompt(parsed.text);
       sse(res, 'step', { step:0, status:'done', message:`파싱 완료 · ${rawText.length.toLocaleString()}자` });
     } else if (inputMode === 'content') {
@@ -236,7 +266,7 @@ app.post('/api/plan', async (req, res) => {
   if (!topic?.trim()) return res.status(400).json({ error: '주제를 입력해주세요.' });
 
   startSSE(res);
-  const jobId  = `plan_${Date.now()}_${Math.random().toString(36).slice(2,6)}`;
+  const jobId  = security.newJobId('plan');
   sse(res, 'job_id', { jobId });
   LOG('PLAN', `시작: "${topic}" series=${series}`);
 
@@ -375,12 +405,17 @@ app.post('/api/validate-edit', async (req, res) => {
 });
 
 app.post('/api/download/:jobId', async (req, res) => {
-  const job = get(req.params.jobId);
+  const jobId = String(req.params.jobId || '');
+  if (!security.isSafeJobId(jobId)) return res.status(400).json({ error: '잘못된 jobId 입니다' });
+  const job = get(jobId);
   if (!job) return res.status(404).json({ error: 'Not found' });
-  const outDir = job.outputDir || path.join(__dirname, 'outputs', req.params.jobId);
+  const candidate = job.outputDir || path.join(OUTPUTS_DIR, jobId);
+  // 히스토리에 적힌 경로가 outputs 밖이면 거부한다
+  const outDir = security.resolveWithin(OUTPUTS_DIR, candidate);
+  if (!outDir) return res.status(400).json({ error: '허용되지 않은 출력 경로입니다' });
   if (!fs.existsSync(outDir)) return res.status(404).json({ error: '출력 폴더 없음' });
   res.setHeader('Content-Type', 'application/zip');
-  res.setHeader('Content-Disposition', `attachment; filename="cardnews_${req.params.jobId}.zip"`);
+  res.setHeader('Content-Disposition', `attachment; filename="cardnews_${security.safeFileName(jobId, 'job')}.zip"`);
   const arc = archiver('zip', { zlib: { level: 9 } });
   arc.pipe(res);
   arc.directory(outDir, false);
@@ -393,9 +428,9 @@ app.delete('/api/history/:jobId',(req, res) => { remove(req.params.jobId); res.j
 
 app.get('/api/brands',         (_,res)=>res.json(listBrands()));
 app.get('/api/brands/:id',     (req,res)=>{ const b=getBrand(req.params.id); b?res.json(b):res.status(404).json({error:'Not found'}); });
-app.post('/api/brands',        (req,res)=>res.json(saveBrand(req.body)));
-app.put('/api/brands/:id',     (req,res)=>res.json(saveBrand({...req.body,id:req.params.id})));
-app.delete('/api/brands/:id',  (req,res)=>{ deleteBrand(req.params.id); res.json({ok:true}); });
+app.post('/api/brands',        (req,res)=>{ const saved=saveBrand(req.body); saved?res.json(saved):res.status(400).json({error:'brand id 형식이 올바르지 않습니다 (영문·숫자·_·- 만)'}); });
+app.put('/api/brands/:id',     (req,res)=>{ if(!security.isSafeBrandId(req.params.id)) return res.status(400).json({error:'brand id 형식이 올바르지 않습니다'}); const saved=saveBrand({...req.body,id:req.params.id}); saved?res.json(saved):res.status(400).json({error:'brand id 형식이 올바르지 않습니다'}); });
+app.delete('/api/brands/:id',  (req,res)=>{ if(!security.isSafeBrandId(req.params.id)) return res.status(400).json({error:'brand id 형식이 올바르지 않습니다'}); deleteBrand(req.params.id); res.json({ok:true}); });
 
 app.get('/api/options', (_, res) => {
   const { TONE_DESC, AUDIENCE_DESC, COLOR_THEMES, CARD_TYPES, CARD_TYPE_LABELS, DESIGN_STYLES } = require('./lib/constants');
@@ -417,7 +452,7 @@ app.get('/api/health', (_, res) => res.json({
   activeJobs: activeJobs.size,
 }));
 
-app.use((err, req, res, next) => { ERR('EXPRESS', err); res.status(500).json({ error: err.message }); });
+app.use((err, req, res, next) => { ERR('EXPRESS', err); res.status(500).json({ error: '서버 오류가 발생했습니다' }); });
 
 // ══════════════════════════════════════════════════════════════════════
 // Plan Mode 헬퍼 함수들
@@ -545,11 +580,12 @@ function slugify(str) {
 }
 
 // ══════════════════════════════════════════════════════════════════════
-app.listen(PORT, () => {
+app.listen(PORT, HOST, () => {
   console.log('\n' + '═'.repeat(58));
-  console.log(`  🚀 카드뉴스 v7 (통합)  →  http://localhost:${PORT}`);
+  console.log(`  🚀 카드뉴스 v7 (통합)  →  http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`);
   console.log(`  📌 모드: Standard(v6) + Plan Mode(NEW)`);
-  console.log(`  🔑 API Key: ${process.env.ANTHROPIC_API_KEY ? '✓ ' + process.env.ANTHROPIC_API_KEY.slice(0,16)+'...' : '✗ 없음!'}`);
+  console.log(`  🔑 API Key: ${process.env.ANTHROPIC_API_KEY ? '✓ 설정됨' : '✗ 없음!'}`);
+  console.log(`  🔒 접근: ${HOST === '127.0.0.1' || HOST === 'localhost' ? '이 PC 전용' : (API_TOKEN ? '원격 허용 (X-API-Token 필요)' : '원격 노출인데 API_TOKEN 없음 — 원격 요청은 거부됩니다')}`);
   console.log(`  📁 경로: ${__dirname}`);
   console.log('═'.repeat(58) + '\n');
 });
