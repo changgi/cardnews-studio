@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "updated": "2026-12-19",
+  "note": "문서에 적힌 수치의 '지금 값'과 '지난 값'. 지난 값이 현재 주장으로 남아 있으면 scripts/verify_doc_sync.py 가 잡는다. 값은 README 와 저장소 실물에서 다시 잰 것만 적는다(2026-12-19).",
+  "scan": [
+    "README.md"
+  ],
+  "history_window_lines": 6,
+  "history_markers": [
+    "\\b20\\d{2}-\\d{2}-\\d{2}\\b",
+    "\\b20\\d{2}\\.\\s?\\d{2}\\.\\s?\\d{2}\\b",
+    "\\b20\\d{2}년\\s?\\d{1,2}월",
+    "\\b[0-9a-f]{7,40}\\b"
+  ],
+  "keep_marker": "doc-sync:keep",
+  "exempt_files": {},
+  "history_files": {},
+  "facts": [
+    {
+      "id": "version",
+      "project": "cardnews-studio",
+      "label": "버전(package.json)",
+      "value": "7.0.0",
+      "as_of": "2026-12-19",
+      "source": "README 「버전: 7.0.0 (package.json)」 ↔ package.json version",
+      "stale": [
+        "버전: 6.0.0",
+        "6.0.0"
+      ],
+      "severity": "fail",
+      "why": "버전을 올리면 README 첫머리의 버전이 옛 값으로 남는다.",
+      "probe": {
+        "kind": "json_value",
+        "path": "package.json",
+        "field": "version"
+      }
+    },
+    {
+      "id": "card-template-size",
+      "project": "cardnews-studio",
+      "label": "카드 템플릿 크기(KB)",
+      "value": "94",
+      "as_of": "2026-12-19",
+      "source": "README 「lib/cardTemplate.js(94KB)」 ↔ 파일 크기 94,528바이트 (1,000바이트=1KB로 내림)",
+      "stale": [
+        "cardTemplate.js(90KB)",
+        "cardTemplate.js(92KB)",
+        "cardTemplate.js(96KB)",
+        "cardTemplate.js(100KB)"
+      ],
+      "severity": "fail",
+      "why": "템플릿이 커지거나 줄면 README 의 KB 표기가 어긋난다.",
+      "probe": {
+        "kind": "command",
+        "command": "{py} -c \"import os;print(int(os.path.getsize('lib/cardTemplate.js')/1000))\"",
+        "timeout": 30
+      }
+    },
+    {
+      "id": "tests-passed",
+      "project": "cardnews-studio",
+      "label": "보안 회귀 시험 수",
+      "value": "11",
+      "as_of": "2026-12-19",
+      "source": "README 게이트 절의 「보안 회귀 시험 11개」 ↔ tests/security.test.js 의 test( 개수 = npm test 11 통과",
+      "stale": [
+        "보안 회귀 시험 9개",
+        "보안 회귀 시험 10개",
+        "보안 회귀 시험 12개"
+      ],
+      "severity": "fail",
+      "why": "시험을 더하거나 지우면서 README 수를 안 고치면 어긋난다.",
+      "probe": {
+        "kind": "regex_count",
+        "path": "tests/security.test.js",
+        "pattern": "\\ntest\\("
+      }
+    }
+  ]
+}

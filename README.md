@@ -97,6 +97,16 @@ npm start            # http://localhost:3009
 3. **시리즈 운영**: 브랜드 프로필을 만들어 두면 같은 보이스로 매주 발행할 때 톤이 흔들리지 않습니다.
 4. **공공기관 안내물**: `examples/`의 3개 예시가 교육·정책 안내 형식입니다.
 
+## 게이트 (자기시험 · 문서 수치)
+
+```bash
+python3 scripts/gate_selftest.py            # 게이트 자기시험 — 결함을 넣어 실제로 멈추는지(4케이스)
+python3 scripts/verify_doc_sync.py --gate   # 문서–코드 수치 동기화 — 지난 값이 현재 주장으로 남으면 실패
+```
+
+`scripts/gate_selftest.json` 이 `npm test`(보안 회귀 시험 11개)를 결함 주입 대상으로 삼는다.
+문서 수치는 `scripts/doc_sync_facts.json`(버전 7.0.0 · `lib/cardTemplate.js` 94KB · 시험 11개)을 저장소 실물과 대조한다.
+
 ## 관련 프로젝트
 
 - `changgi/insta-carousel-skill` — Claude 에이전트가 쓰는 캐러셀 생성 **스킬**. 이 앱은 사람이 직접 쓰는 **웹 도구**이고, 스킬은 에이전트가 호출하는 절차서입니다. 카드 템플릿·톤 사전을 공유하므로 한쪽을 고치면 다른 쪽도 맞춰야 합니다.

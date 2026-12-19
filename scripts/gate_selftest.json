@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "_note": "게이트 결함 주입 자기시험 스펙 — cardnews-studio. '결함이 있을 때 빨강 / 없을 때 초록'을 한 쌍으로 둔다. 실행: python3 scripts/gate_selftest.py (scripts/ 기준 ../ 가 저장소 뿌리). 실측(2026-12-19): npm test(node --test tests/*.test.js) 11 통과.",
+  "root": "..",
+  "timeout": 120,
+  "cases": [
+    {
+      "id": "clean-tests",
+      "why": "망가뜨리지 않은 상태에서 보안 회귀 시험 11개가 초록인가",
+      "mutations": [],
+      "gate": "npm test",
+      "expect": { "exit": "zero" }
+    },
+    {
+      "id": "bind-all-interfaces",
+      "why": "기본 바인딩이 127.0.0.1 이 아니게 되면 시험이 0이 아닌 코드로 멈추는가",
+      "mutations": [
+        { "file": "lib/security.js", "find": "if (!host) return '127.0.0.1';", "replace": "if (!host) return '0.0.0.0';" }
+      ],
+      "gate": "npm test",
+      "expect": { "exit": "nonzero" }
+    },
+    {
+      "id": "origin-wildcard",
+      "why": "다른 출처(Origin)를 통과시키게 되면 같은 출처 제한 시험이 멈추는가",
+      "mutations": [
+        { "file": "lib/security.js", "find": "return Boolean(hostHeader) && u.host.toLowerCase() === String(hostHeader).toLowerCase();", "replace": "return true;" }
+      ],
+      "gate": "npm test",
+      "expect": { "exit": "nonzero" }
+    },
+    {
+      "id": "jobid-mathrandom",
+      "why": "jobId 가 crypto 난수 대신 Math.random 을 쓰게 되면 시험이 멈추는가",
+      "mutations": [
+        { "file": "lib/security.js", "find": "crypto.randomBytes(6).toString('hex')", "replace": "Math.random().toString(36).slice(2)" }
+      ],
+      "gate": "npm test",
+      "expect": { "exit": "nonzero" }
+    }
+  ]
+}
