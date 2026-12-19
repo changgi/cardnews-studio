@@ -21,3 +21,7 @@ jobs:
         run: node --test tests/*.test.js
       - name: 문법 검사
         run: node --check server.js && node --check lib/security.js && node --check lib/historyStore.js
+      - name: 게이트 자기시험 — 결함을 넣어 실제로 멈추는지 확인
+        run: python3 scripts/gate_selftest.py
+      - name: 문서–코드 수치 동기화 — 지난 값이 현재 주장으로 남지 않았는지
+        run: python3 scripts/verify_doc_sync.py --gate
