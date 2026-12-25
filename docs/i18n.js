@@ -12,10 +12,10 @@
   'use strict';
 
   var DICT = {
-"# PNG 1080x1080 · ZIP(카드+캡션)": "#   PNG 1080x1080 · ZIP(cards + captions)",
+"# PNG 1080x1350 · ZIP(카드+캡션)": "#   PNG 1080x1350 · ZIP(cards + captions)",
 "# 산출물": "# output",
 "$ npm install # puppeteer가 Chromium 내려받음 (최초 1회)": "$ npm install        # puppeteer fetches Chromium (first run)",
-"1080×1080 PNG + 캡션 ZIP": "1080×1080 PNG + caption ZIP",
+"1080×1350 PNG + 캡션 ZIP": "1080×1350 PNG + caption ZIP",
 "94KB 카드 템플릿 + 톤·오디언스·컬러·카드 타입·디자인 스타일 사전.": "A 94KB card template plus dictionaries for tone, audience, colour, card type and design style.",
 "AI 에이전트": "AI agents",
 "Claude API 키는 .env에만": "The Claude API key lives in .env alone",
@@ -24,7 +24,7 @@
 "GitHub 저장소": "GitHub repository",
 "PDF·DOCX·TXT 업로드 또는 주제 문장": "A PDF, DOCX or TXT upload, or one sentence on the topic",
 "PNG 렌더": "PNG render",
-"Puppeteer로 1080×1080 렌더, 실패 시 HTML 폴백, 카드 단건 재생성.": "1080×1080 rendering with Puppeteer, an HTML fallback when it fails, and single-card regeneration.",
+"Puppeteer로 1080×1350 렌더, 실패 시 HTML 폴백, 카드 단건 재생성.": "1080×1350 rendering with Puppeteer, an HTML fallback when it fails, and single-card regeneration.",
 "README 전문": "Full README",
 "UI 미리보기": "UI preview",
 "npm install # puppeteer가 Chromium 내려받음 (최초 1회)": "npm install        # puppeteer fetches Chromium (first run)",
@@ -80,7 +80,7 @@
 "주요 섹션": "Main sections",
 "주제·입력모드·기간으로 검색": "Search by topic, input mode or date range",
 "주제·톤·오디언스·카드 수를 입력하면 기획안을 먼저 제안, 승인 후 생성.": "Topic, tone, audience and card count in; a plan comes back first, generation after you approve it.",
-"주제·톤·오디언스를 넣으면 Plan Mode가 카드별 헤드라인·본문·비주얼 지시를 먼저 제안하고, 승인하면 카드 HTML을 거쳐 1080×1080 PNG로 렌더합니다. 브랜드 프로필과 이력이 쌓여, 다음 세트는 더 빨라집니다.": "Give it a topic, a tone and an audience, and Plan Mode proposes a headline, body copy and visual direction for every card. Approve it and the cards go through HTML to a 1080×1080 PNG. Brand profiles and history build up, so the next set is faster.",
+"주제·톤·오디언스를 넣으면 Plan Mode가 카드별 헤드라인·본문·비주얼 지시를 먼저 제안하고, 승인하면 카드 HTML을 거쳐 1080×1350 PNG로 렌더합니다. 브랜드 프로필과 이력이 쌓여, 다음 세트는 더 빨라집니다.": "Give it a topic, a tone and an audience, and Plan Mode proposes a headline, body copy and visual direction for every card. Approve it and the cards go through HTML to a 1080×1350 PNG. Brand profiles and history build up, so the next set is faster.",
 "출력": "Output",
 "출처 · 고지": "Sources · notices",
 "카드 PNG + 캡션을 ZIP으로, Figma 배치용 HTML·좌표도 함께 산출.": "Card PNGs and captions as a ZIP, with an HTML layout and coordinates for Figma.",
@@ -99,7 +99,7 @@
 };
   var RULES = [];
   var TITLE_EN = "cardnews-studio v7 — plan → card render → Instagram & Threads post";
-  var META_EN = {"description": "A Node/Express studio that runs card-news planning (Plan Mode), 1080×1080 PNG rendering and Instagram/Threads posting on a single screen.", "og:title": "cardnews-studio v7 — plan → card render → Instagram & Threads post", "og:description": "A Node/Express studio that runs card-news planning (Plan Mode), 1080×1080 PNG rendering and Instagram/Threads posting on a single screen.", "twitter:title": "cardnews-studio v7 — plan → card render → Instagram & Threads post", "twitter:description": "A Node/Express studio that runs card-news planning (Plan Mode), 1080×1080 PNG rendering and Instagram/Threads posting on a single screen.", "og:image:alt": "cardnews-studio v7 — plan → card render → Instagram & Threads post"};
+  var META_EN = {"description": "A Node/Express studio that runs card-news planning (Plan Mode), 1080×1350 PNG rendering and Instagram/Threads posting on a single screen.", "og:title": "cardnews-studio v7 — plan → card render → Instagram & Threads post", "og:description": "A Node/Express studio that runs card-news planning (Plan Mode), 1080×1350 PNG rendering and Instagram/Threads posting on a single screen.", "twitter:title": "cardnews-studio v7 — plan → card render → Instagram & Threads post", "twitter:description": "A Node/Express studio that runs card-news planning (Plan Mode), 1080×1350 PNG rendering and Instagram/Threads posting on a single screen.", "og:image:alt": "cardnews-studio v7 — plan → card render → Instagram & Threads post"};
   var SITE_CSS = "";
 
   var KO = /[\uac00-\ud7af]/;

@@ -33,8 +33,7 @@ const {
   agentChangeCardType, agentValidateEdit,
 } = require('./lib/agents');
 
-const { generateCardHTML }                 = require('./lib/cardTemplate');
-const { renderAllCards, renderSingleCard } = require('./lib/renderer');
+const { renderCards, renderCard }          = require('./lib/cardRender');
 const {
   load, save, get, updateCard, reorderCards, search, remove,
   listBrands, saveBrand, getBrand, deleteBrand,
@@ -226,7 +225,10 @@ app.post('/api/generate', async (req, res) => {
     // Step 8: HTML 렌더링
     sse(res, 'step', { step:8, status:'active', message:'HTML 렌더링 중...' });
     fs.mkdirSync(outputDir, { recursive:true });
-    const rendered = await renderAllCards(improvedCards, { colorTheme, designStyle, outputDir });
+    const rendered = await renderCards(improvedCards, outputDir, {
+      colorTheme, designStyle, seriesTitle: effectiveTopic, brand: effectiveBrand,
+    });
+    improvedCards.forEach((card) => { card.downloadUrl = outputUrl(outputDir, card.filename); });
     sse(res, 'step', { step:8, status:'done', message:`${rendered.length}장 렌더링 완료` });
 
     meta.status = 'done';
@@ -293,7 +295,8 @@ app.post('/api/plan', async (req, res) => {
 
     // plan.cards → v6 generateCardHTML 포맷으로 변환 후 렌더링
     const v6Cards = plan.cards.map((c, i) => convertPlanCardToV6(c, i, colorTheme, designStyle));
-    const rendered = await renderAllCards(v6Cards, { colorTheme, designStyle, outputDir: htmlDir });
+    const rendered = await renderCards(v6Cards, htmlDir, { colorTheme, designStyle, seriesTitle: series });
+    v6Cards.forEach((card) => { card.downloadUrl = outputUrl(htmlDir, card.filename); });
     sse(res, 'step', { step:2, status:'done', message:`${rendered.length}장 HTML 렌더링 완료` });
 
     // ── STEP 3: 미드저니 프롬프트 ─────────────────────────────────
@@ -380,8 +383,13 @@ app.post('/api/regenerate-card', async (req, res) => {
   try {
     const card = await agentRegenerateCard({ card: job.cards[cardIndex], instruction, colorTheme, designStyle });
     updateCard(jobId, cardIndex, card);
-    const html = await renderSingleCard(card, { colorTheme, designStyle });
-    res.json({ ok: true, card, html });
+    const outDir = security.resolveWithin(OUTPUTS_DIR, job.outputDir || path.join(OUTPUTS_DIR, jobId));
+    if (!outDir) return res.status(400).json({ error: '허용되지 않은 출력 경로입니다' });
+    const rendered = await renderCard(card, outDir, cardIndex, (job.cards || []).length || 1, {
+      colorTheme, designStyle, seriesTitle: job.topic || '', brand: job.brand || '',
+    });
+    card.downloadUrl = outputUrl(outDir, rendered.filename);
+    res.json({ ok: true, card, html: rendered.html, filename: rendered.filename, downloadUrl: card.downloadUrl });
   } catch (err) { ERR('REGEN', err); res.status(500).json({ error: err.message }); }
 });
 
@@ -392,8 +400,13 @@ app.post('/api/change-type', async (req, res) => {
   try {
     const card = await agentChangeCardType({ card: job.cards[cardIndex], newType, colorTheme, designStyle });
     updateCard(jobId, cardIndex, card);
-    const html = await renderSingleCard(card, { colorTheme, designStyle });
-    res.json({ ok: true, card, html });
+    const outDir = security.resolveWithin(OUTPUTS_DIR, job.outputDir || path.join(OUTPUTS_DIR, jobId));
+    if (!outDir) return res.status(400).json({ error: '허용되지 않은 출력 경로입니다' });
+    const rendered = await renderCard(card, outDir, cardIndex, (job.cards || []).length || 1, {
+      colorTheme, designStyle, seriesTitle: job.topic || '', brand: job.brand || '',
+    });
+    card.downloadUrl = outputUrl(outDir, rendered.filename);
+    res.json({ ok: true, card, html: rendered.html, filename: rendered.filename, downloadUrl: card.downloadUrl });
   } catch (err) { ERR('TYPE', err); res.status(500).json({ error: err.message }); }
 });
 
@@ -577,6 +590,11 @@ function loadExamples(baseDir) {
 
 function slugify(str) {
   return (str||'').replace(/[^\w가-힣]/g,'_').replace(/_+/g,'_').slice(0,40);
+}
+
+function outputUrl(outputDir, filename) {
+  const rel = path.relative(OUTPUTS_DIR, path.join(outputDir, filename)).split(path.sep).join('/');
+  return `/outputs/${rel}`;
 }
 
 // ══════════════════════════════════════════════════════════════════════

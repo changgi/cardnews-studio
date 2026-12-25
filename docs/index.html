@@ -7,11 +7,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>cardnews-studio v7 — 기획 → 카드 렌더 → 인스타·스레드 게시</title>
-<meta name="description" content="카드뉴스 기획(Plan Mode)부터 1080×1080 PNG 렌더링, 인스타그램·스레드 게시까지 한 화면에서 처리하는 Node/Express 스튜디오.">
+<meta name="description" content="카드뉴스 기획(Plan Mode)부터 1080×1350 PNG 렌더링, 인스타그램·스레드 게시까지 한 화면에서 처리하는 Node/Express 스튜디오.">
 <meta name="author" content="송창기">
 <meta property="og:type" content="website">
 <meta property="og:title" content="cardnews-studio v7 — 기획 → 카드 렌더 → 인스타·스레드 게시">
-<meta property="og:description" content="카드뉴스 기획(Plan Mode)부터 1080×1080 PNG 렌더링, 인스타그램·스레드 게시까지 한 화면에서 처리하는 Node/Express 스튜디오.">
+<meta property="og:description" content="카드뉴스 기획(Plan Mode)부터 1080×1350 PNG 렌더링, 인스타그램·스레드 게시까지 한 화면에서 처리하는 Node/Express 스튜디오.">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:url" content="https://cardnews-studio.archives.ai.kr/">
 <meta property="og:site_name" content="송창기 · ARCHIVE">
@@ -22,7 +22,7 @@
 <meta property="og:image:alt" content="cardnews-studio v7 — 기획 → 카드 렌더 → 인스타·스레드 게시">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="cardnews-studio v7 — 기획 → 카드 렌더 → 인스타·스레드 게시">
-<meta name="twitter:description" content="카드뉴스 기획(Plan Mode)부터 1080×1080 PNG 렌더링, 인스타그램·스레드 게시까지 한 화면에서 처리하는 Node/Express 스튜디오.">
+<meta name="twitter:description" content="카드뉴스 기획(Plan Mode)부터 1080×1350 PNG 렌더링, 인스타그램·스레드 게시까지 한 화면에서 처리하는 Node/Express 스튜디오.">
 <meta name="twitter:image" content="https://cardnews-studio.archives.ai.kr/og.png">
 <meta name="theme-color" content="#08090c">
 <link rel="canonical" href="https://cardnews-studio.archives.ai.kr/">
@@ -252,16 +252,16 @@ html::after{content:"";position:fixed;inset:0;z-index:-4;pointer-events:none;
   <section class="hero">
     <span class="eyebrow reveal"><i></i>Claude 웹세션 아카이브 · 콘텐츠 생산 · 2026-12-06</span>
     <h1 class="reveal d1">기획부터 게시까지,<br><span class="grad">카드뉴스 한 세트</span>.</h1>
-    <p class="lede reveal d2">주제·톤·오디언스를 넣으면 Plan Mode가 카드별 헤드라인·본문·비주얼 지시를 먼저 제안하고, 승인하면 카드 HTML을 거쳐 1080×1080 PNG로 렌더합니다. 브랜드 프로필과 이력이 쌓여, 다음 세트는 더 빨라집니다.</p>
+    <p class="lede reveal d2">주제·톤·오디언스를 넣으면 Plan Mode가 카드별 헤드라인·본문·비주얼 지시를 먼저 제안하고, 승인하면 카드 HTML을 거쳐 1080×1350 PNG로 렌더합니다. 브랜드 프로필과 이력이 쌓여, 다음 세트는 더 빨라집니다.</p>
     <div class="actions reveal d3"><a class="btn primary" href="./studio.html">UI 미리보기<span class="ar">↗</span></a><a class="btn " href="https://github.com/changgi/cardnews-studio">GitHub 저장소<span class="ar">↗</span></a></div>
-    <div class="stats reveal d4"><div class="stat"><b>7.0</b><span>버전</span></div><div class="stat"><b>1080²</b><span>렌더 크기</span></div><div class="stat"><b>5</b><span>탭</span></div><div class="stat"><b>3</b><span>AI 에이전트</span></div></div>
+    <div class="stats reveal d4"><div class="stat"><b>7.0</b><span>버전</span></div><div class="stat"><b>1080×1350</b><span>렌더 크기</span></div><div class="stat"><b>5</b><span>탭</span></div><div class="stat"><b>3</b><span>AI 에이전트</span></div></div>
   </section>
 
   <section id="features">
     <div class="shead"><span class="snum">01 / FEATURES</span><h2>한 화면에서 끝나는 카드뉴스</h2><p>기획·생성·수정·내보내기가 한 파일 UI에</p></div>
     <div class="grid">      <article class="card"><div class="ic">🗒️</div><h3>Plan Mode</h3><p>주제·톤·오디언스·카드 수를 입력하면 기획안을 먼저 제안, 승인 후 생성.</p><span class="tag">/api/plan</span></article>
       <article class="card"><div class="ic">🎨</div><h3>템플릿 엔진</h3><p>94KB 카드 템플릿 + 톤·오디언스·컬러·카드 타입·디자인 스타일 사전.</p><span class="tag">lib/cardTemplate.js</span></article>
-      <article class="card"><div class="ic">🖨️</div><h3>PNG 렌더</h3><p>Puppeteer로 1080×1080 렌더, 실패 시 HTML 폴백, 카드 단건 재생성.</p><span class="tag">renderer.js</span></article>
+      <article class="card"><div class="ic">🖨️</div><h3>PNG 렌더</h3><p>Puppeteer로 1080×1350 렌더, 실패 시 HTML 폴백, 카드 단건 재생성.</p><span class="tag">renderer.js</span></article>
       <article class="card"><div class="ic">🤖</div><h3>에이전트 3종</h3><p>기획·카피 / 미드저니 프롬프트 / 인스타·스레드 게시.</p><span class="tag">agents/</span></article>
       <article class="card"><div class="ic">🏷️</div><h3>브랜드 프로필</h3><p>브랜드별 톤·색·금지어를 저장해 재사용. 이력 검색으로 지난 세트 재열람.</p><span class="tag">/api/brands</span></article>
       <article class="card"><div class="ic">📤</div><h3>내보내기</h3><p>카드 PNG + 캡션을 ZIP으로, Figma 배치용 HTML·좌표도 함께 산출.</p><span class="tag">/api/download</span></article></div>
@@ -287,7 +287,7 @@ html::after{content:"";position:fixed;inset:0;z-index:-4;pointer-events:none;
       </div>
       <div class="panel">
         <div class="ph"><span class="dots"><i></i><i></i><i></i></span><b>구성</b></div>
-        <table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>스택</td><td>Node 18+ · Express 4 · Puppeteer 22</td></tr><tr><td>포트</td><td>3009</td></tr><tr><td>API</td><td>생성·Plan·이력·브랜드·업로드·다운로드 20여 개</td></tr><tr><td>입력</td><td>PDF·DOCX·TXT 업로드 또는 주제 문장</td></tr><tr><td>출력</td><td>1080×1080 PNG + 캡션 ZIP</td></tr><tr><td>전략 문서</td><td>brand-strategy · editorial-strategy · TYPOGRAPHY_SPEC</td></tr></tbody></table>
+        <table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>스택</td><td>Node 18+ · Express 4 · Puppeteer 22</td></tr><tr><td>포트</td><td>3009</td></tr><tr><td>API</td><td>생성·Plan·이력·브랜드·업로드·다운로드 20여 개</td></tr><tr><td>입력</td><td>PDF·DOCX·TXT 업로드 또는 주제 문장</td></tr><tr><td>출력</td><td>1080×1350 PNG + 캡션 ZIP</td></tr><tr><td>전략 문서</td><td>brand-strategy · editorial-strategy · TYPOGRAPHY_SPEC</td></tr></tbody></table>
       </div>
     </div>
   </section>
@@ -303,7 +303,7 @@ html::after{content:"";position:fixed;inset:0;z-index:-4;pointer-events:none;
 <span class="k">$</span> npm start          # http://localhost:3009
 
 <span class="c"># 산출물</span>
-<span class="c">#   PNG 1080x1080 · ZIP(카드+캡션)</span></pre>
+<span class="c">#   PNG 1080x1350 · ZIP(카드+캡션)</span></pre>
       </div>
       <div class="panel">
         <div class="ph"><span class="dots"><i></i><i></i><i></i></span><b>탭 구성</b></div>

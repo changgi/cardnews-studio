@@ -27,7 +27,7 @@
 |---|---|
 | **Plan Mode** | 주제·톤·오디언스·카드 수를 입력하면 `/api/plan`이 기획안(카드별 헤드라인·본문·비주얼 지시)을 먼저 제안 → 승인 후 생성 |
 | **카드 생성** | `lib/cardTemplate.js`(94KB)의 템플릿 엔진으로 카드 HTML 생성, `lib/constants.js`의 톤·오디언스·컬러 테마·카드 타입·디자인 스타일 사전 사용 |
-| **렌더링** | Puppeteer로 1080×1080 PNG 렌더 (`lib/renderer.js`), 실패 시 HTML 폴백, 카드 단건 재생성(`/api/regenerate-card`), 카드 타입 변경(`/api/change-type`) |
+| **렌더링** | Puppeteer로 1080×1350 PNG 렌더 (`lib/renderer.js`), 카드 단건 재생성(`/api/regenerate-card`), 카드 타입 변경(`/api/change-type`) |
 | **에이전트** | ① 기획·카피(`lib/agents.js`) ② 미드저니 프롬프트(`agents/midjourney.js`) ③ 게시(`agents/posting.js` — Instagram Graph API·Threads) |
 | **브랜드 프로필** | `brand-profiles/` + `/api/brands` CRUD — 브랜드별 톤·색·금지어를 저장해 재사용 |
 | **이력 관리** | `lib/historyStore.js` + `/api/history` 검색(주제·입력모드·기간) — 만든 카드뉴스 세트를 다시 열람·다운로드 |
@@ -104,7 +104,7 @@ python3 scripts/gate_selftest.py            # 게이트 자기시험 — 결함�
 python3 scripts/verify_doc_sync.py --gate   # 문서–코드 수치 동기화 — 지난 값이 현재 주장으로 남으면 실패
 ```
 
-`scripts/gate_selftest.json` 이 `npm test`(보안 회귀 시험 11개)를 결함 주입 대상으로 삼는다.
+`scripts/gate_selftest.json` 이 `npm test`(보안 회귀 시험 11개 + 렌더 회귀 시험 5개, `tests/cardRender.test.js`)를 결함 주입 대상으로 삼는다.
 문서 수치는 `scripts/doc_sync_facts.json`(버전 7.0.0 · `lib/cardTemplate.js` 94KB · 시험 11개)을 저장소 실물과 대조한다.
 
 ## 관련 프로젝트
